@@ -203,11 +203,11 @@ Follow these rules to meet the course Git grading criteria (10+ meaningful commi
 
 **Login Page (Email/Password + Google OAuth)**
 
-![Login Page](docs/screenshots/01-login.jpg)
+![Login Page](docs/screenshots/01-login.png)
 
 **Staff Registration Page**
 
-![Staff Registration Page](docs/screenshots/01b-register.jpg)
+![Staff Registration Page](docs/screenshots/01b-register.png)
 
 **Admin Dashboard (`/admin`) with KPI Cards & Chart.js Visualizations**
 
