@@ -18,7 +18,7 @@ A complete, role-based **Clinic Appointment Information Management System** buil
 
 | Member | Full Name | Role | Assigned Module & Responsibilities | Git Branch |
 | :--- | :--- | :--- | :--- | :--- |
-| **Member 1** | **Sherwin Alvin Manbiotan** | Group Leader | Laravel setup, Laravel Breeze authentication, Admin & Staff role middleware/policies, Admin Dashboard (`/admin`) with KPI cards & Chart.js visualizations, Staff Account Management, shared layout/navigation, and PR reviews/merges | `dev-member1-Manbiotan` |
+| **Member 1** | **Sherwin Alvin Manbiotan** | Group Leader | Laravel setup, Laravel Breeze authentication, Google OAuth (Socialite), Admin & Staff role middleware/policies, Admin Dashboard (`/admin`) with KPI cards & Chart.js visualizations, Staff Account Management, shared layout/navigation, and PR reviews/merges | `dev-member1-Manbiotan` |
 | **Member 2** | **Gerald EJ Gonzalvo** | Developer | **Patient Management (Main Records Module):** `patients` migration, `Patient` model, `PatientController`, `StorePatientRequest` / `UpdatePatientRequest`, `PatientPolicy`, `PatientSeeder` (12 records), CRUD views, live debounced JS search, pagination, and safe-deletion protection | `dev-member2-Gonzalvo` |
 | **Member 3** | **Anthony Josh Orbiso** | Developer | **Appointment Management (Transaction Module):** `appointments` migration (`patient_id` FK), `Appointment` model (`belongsTo` Patient), `AppointmentController`, `StoreAppointmentRequest` / `UpdateAppointmentRequest`, `AppointmentPolicy`, `AppointmentSeeder` (16 records), CRUD views, patient dropdown, double-booking prevention, status workflow badges, and real-time JS date/time & patient-preview feedback | `dev-member3-Orbiso` |
 
@@ -173,11 +173,6 @@ The database contains three core domain tables (`users`, `patients`, `appointmen
 
 ![Entity Relationship Diagram](docs/erd.png)
 
-### Exporting or Editing the Mermaid ERD
-If the group edits `docs/erd.mmd`, you can export an updated image using:
-1. **Mermaid Live Editor:** Copy the contents of `docs/erd.mmd` into `https://mermaid.live` and click **Actions → PNG / SVG**.
-2. **Mermaid CLI (optional):** `npx @mermaid-js/mermaid-cli -i docs/erd.mmd -o docs/erd.png`
-
 ---
 
 ## 8. Git Workflow Guide (Teamwork Rules)
@@ -185,7 +180,7 @@ If the group edits `docs/erd.mmd`, you can export an updated image using:
 Follow these rules to meet the course Git grading criteria (10+ meaningful commits per member, zero direct pushes to `main`, PR reviews by the Group Leader):
 
 1. **Group Leader initializes the shared GitHub repository** (`Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`) and pushes the initial base setup to `main`.
-2. **Each member creates and works strictly on their assigned branch:**
+2. **Each member works strictly on their assigned branch:**
    ```bash
    # Member 1 (Group Leader)
    git checkout -b dev-member1-Manbiotan
@@ -205,18 +200,54 @@ Follow these rules to meet the course Git grading criteria (10+ meaningful commi
 ## 9. Module Screenshots
 
 ### Member 1 — Authentication, Dashboards & Role Access
-![Login Page](docs/screenshots/01-login.png)
+
+**Login Page (Email/Password + Google OAuth)**
+
+![Login Page](docs/screenshots/01-login.jpg)
+
+**Staff Registration Page**
+
+![Staff Registration Page](docs/screenshots/01b-register.jpg)
+
+**Admin Dashboard (`/admin`) with KPI Cards & Chart.js Visualizations**
+
 ![Admin Dashboard with KPI Cards and Chart.js](docs/screenshots/02-admin-dashboard.png)
+
+**Staff Overview Dashboard (`/dashboard`)**
+
 ![Staff Overview Dashboard](docs/screenshots/03-staff-dashboard.png)
+
+**Admin Delete Confirmation Modal**
+
 ![Admin Delete Confirmation Modal](docs/screenshots/08-delete-modal.png)
 
 ### Member 2 — Patient Management (Main Records Module)
+
+**Patients Directory with Live Search & Pagination**
+
 ![Patients Directory with Live Search and Pagination](docs/screenshots/04-patients-list.png)
+
+**Register New Patient Form**
+
+![Register New Patient Form](docs/screenshots/04b-patient-form.png)
+
+**Patient Profile & Linked Appointment History**
+
 ![Patient Details and Appointment History](docs/screenshots/05-patient-details.png)
 
 ### Member 3 — Appointment Management (Transaction Module)
+
+**Appointments List with Status Filters & Badges**
+
 ![Appointments List with Status Filters](docs/screenshots/06-appointments-list.png)
+
+**Schedule New Appointment Form**
+
 ![Schedule New Appointment Form](docs/screenshots/07-appointment-create.png)
+
+**Appointment Details & Quick Status Update**
+
+![Appointment Details and Quick Status Update](docs/screenshots/07b-appointment-show.png)
 
 ---
 
@@ -224,9 +255,4 @@ Follow these rules to meet the course Git grading criteria (10+ meaningful commi
 
 | Problem | Cause & Fix |
 | :--- | :--- |
-| **`Missing public/css/app.css or public/js/app.js`** | Make sure `npm install` was run and either `npm run dev` is active in another terminal OR run `npm run build` once. |
-| **`SQLSTATE[HY000] [1049] Unknown database`** | Create the `clinic_appointment_ims` database in MySQL/MariaDB first, then re-run `php artisan migrate --seed`. |
-| **`SQLSTATE[HY000] [2002] Connection refused`** | Start your local MySQL/MariaDB service (XAMPP/Laragon/Windows Services) and confirm `DB_HOST=127.0.0.1` and `DB_PORT=3306`. |
-| **`Composer requires PHP >= 8.2` or missing extension** | Verify `php -v` is 8.2+. Enable `extension=pdo_mysql`, `extension=fileinfo`, `extension=mbstring`, `extension=openssl`, and `extension=pdo_sqlite` in `php.ini`. |
-| **`Port 8000 is already in use`** | Start Laravel on another port: `php artisan serve --port=8080`. |
-| **`419 Page Expired` on login/forms** | Ensure `APP_KEY` is generated (`php artisan key:generate`), `sessions` table exists (`php artisan migrate`), and cookies are enabled for `127.0.0.1`. |
+| **`Missing public/css
