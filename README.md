@@ -7,9 +7,10 @@ A complete, role-based **Clinic Appointment Information Management System** buil
 ## 1. Project Information
 
 - **System Name:** Clinic Appointment Information Management System
+- **Group Name:** Three Heads, One Repo
 - **Course:** IT 110 — BSIT Final Project (1st Semester, SY 2026–2027)
 - **Class Section:** `AIBJ2`
-- **Suggested GitHub Repository Name:** `Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`
+- **GitHub Repository:** `https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`
 
 ---
 
@@ -63,9 +64,13 @@ Make sure the following tools are installed locally before setting up the projec
 
 ## 5. Localhost Setup Guide
 
-Follow these steps in order after extracting the project ZIP archive:
+Follow these steps in order after cloning the repository:
 
-1. **Extract the ZIP** and open the `clinic-appointment-ims` folder in your terminal.
+1. **Clone the repository and enter the project folder:**
+   ```bash
+   git clone [https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git](https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git)
+   cd Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso
+   ```
 2. **Install PHP dependencies:**
    ```bash
    composer install
@@ -125,7 +130,6 @@ Follow these steps in order after extracting the project ZIP archive:
   npm run build
   ```
 - **Reset the local demo database safely:**
-  > **Warning:** This permanently drops all tables and deletes all local data in your configured database before recreating and reseeding demo records.
   ```bash
   php artisan migrate:fresh --seed
   ```
@@ -147,7 +151,6 @@ Seeded by `database/seeders/UserSeeder.php` when running `php artisan migrate --
 | **Clinic Staff** | `nurse.staff@clinic.local` | `Staff@12345` | `/dashboard` (Staff Dashboard) |
 
 > **Security Notice:** These credentials are for **local academic development and classroom demonstration only**. Never deploy an application with default passwords; always change credentials, disable `APP_DEBUG`, and configure proper mail/TLS settings before any production deployment.
-
 
 ### Google OAuth Sign-In ("Continue with Google")
 This project uses **Laravel Socialite** (`laravel/socialite`) for optional Google Sign-In on the Login and Staff Registration pages. New accounts signed in via Google automatically receive the **Clinic Staff** role (`staff`), never `admin`.
@@ -193,29 +196,27 @@ Follow these rules to meet the course Git grading criteria (10+ meaningful commi
    # Member 3 (Appointments Module)
    git checkout -b dev-member3-Orbiso
    ```
-3. **Commit small, meaningful milestones** (at least 10 commits per member — e.g., migration, model, seeder, controller, validation requests, index view, create/edit views, show view, JS feature, tests/fixes):
-   ```bash
-   git add <specific-files>
-   git commit -m "feat(patients): add live debounced search and delete confirmation modal"
-   git push -u origin dev-member2-Gonzalvo
-   ```
+3. **Commit small, meaningful milestones** (at least 10 commits per member).
 4. **Open a Pull Request on GitHub** from your `dev-member*` branch into `main`.
 5. **Group Leader reviews and merges** all Pull Requests into `main`. Never push directly to `main`.
 
 ---
 
-## 9. Module Screenshots (To Be Added After Local Run)
+## 9. Module Screenshots
 
-Capture real screenshots while running the application locally and save them inside `docs/screenshots/`, then uncomment/verify the links below before final submission:
+### Member 1 — Authentication, Dashboards & Role Access
+![Login Page](docs/screenshots/01-login.png)
+![Admin Dashboard with KPI Cards and Chart.js](docs/screenshots/02-admin-dashboard.png)
+![Staff Overview Dashboard](docs/screenshots/03-staff-dashboard.png)
+![Admin Delete Confirmation Modal](docs/screenshots/08-delete-modal.png)
 
-- [ ] **Login & Registration Pages:** `docs/screenshots/01-login.png`
-- [ ] **Admin Dashboard (`/admin`) with KPI Cards & Chart.js Charts:** `docs/screenshots/02-admin-dashboard.png`
-- [ ] **Staff Dashboard (`/dashboard`) & 403 Protection Demo:** `docs/screenshots/03-staff-dashboard.png`
-- [ ] **Patients List with Live Search & Pagination:** `docs/screenshots/04-patients-list.png`
-- [ ] **Patient Details & Linked Appointment History:** `docs/screenshots/05-patient-details.png`
-- [ ] **Appointments List with Status Filters & Badges:** `docs/screenshots/06-appointments-list.png`
-- [ ] **Schedule Appointment Form (Patient Dropdown + Live Preview + JS Validation):** `docs/screenshots/07-appointment-create.png`
-- [ ] **Admin Delete Confirmation Modal:** `docs/screenshots/08-delete-modal.png`
+### Member 2 — Patient Management (Main Records Module)
+![Patients Directory with Live Search and Pagination](docs/screenshots/04-patients-list.png)
+![Patient Details and Appointment History](docs/screenshots/05-patient-details.png)
+
+### Member 3 — Appointment Management (Transaction Module)
+![Appointments List with Status Filters](docs/screenshots/06-appointments-list.png)
+![Schedule New Appointment Form](docs/screenshots/07-appointment-create.png)
 
 ---
 
