@@ -8,6 +8,7 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     * Owned by Member 1 — Sherwin Alvin Manbiotan (Authentication & Roles).
      */
     public function up(): void
     {
@@ -17,6 +18,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role', 20)->default('staff')->index();
             $table->rememberToken();
             $table->timestamps();
         });

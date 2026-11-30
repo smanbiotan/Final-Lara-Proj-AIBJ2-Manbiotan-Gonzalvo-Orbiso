@@ -1,58 +1,258 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Clinic Appointment Information Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A complete, role-based **Clinic Appointment Information Management System** built with **Laravel 12**, **Laravel Breeze**, **Blade**, **Custom CSS**, **Vanilla JavaScript**, **Chart.js**, and **MySQL / MariaDB** for a three-member BSIT final project.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 1. Project Information
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **System Name:** Clinic Appointment Information Management System
+- **Group Name:** Three Heads, One Repo
+- **Course:** IT 110 — BSIT Final Project (1st Semester, SY 2026–2027)
+- **Class Section:** `AIBJ2`
+- **GitHub Repository:** `https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## 2. Group Members, Modules & Branches
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Member | Full Name | Role | Assigned Module & Responsibilities | Git Branch |
+| :--- | :--- | :--- | :--- | :--- |
+| **Member 1** | **Sherwin Alvin Manbiotan** | Group Leader | Laravel setup, Laravel Breeze authentication, Google OAuth (Socialite), Admin & Staff role middleware/policies, Admin Dashboard (`/admin`) with KPI cards & Chart.js visualizations, Staff Account Management, shared layout/navigation, and PR reviews/merges | `dev-member1-Manbiotan` |
+| **Member 2** | **Gerald EJ Gonzalvo** | Developer | **Patient Management (Main Records Module):** `patients` migration, `Patient` model, `PatientController`, `StorePatientRequest` / `UpdatePatientRequest`, `PatientPolicy`, `PatientSeeder` (12 records), CRUD views, live debounced JS search, pagination, and safe-deletion protection | `dev-member2-Gonzalvo` |
+| **Member 3** | **Anthony Josh Orbiso** | Developer | **Appointment Management (Transaction Module):** `appointments` migration (`patient_id` FK), `Appointment` model (`belongsTo` Patient), `AppointmentController`, `StoreAppointmentRequest` / `UpdateAppointmentRequest`, `AppointmentPolicy`, `AppointmentSeeder` (16 records), CRUD views, patient dropdown, double-booking prevention, status workflow badges, and real-time JS date/time & patient-preview feedback | `dev-member3-Orbiso` |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+> **Course Alignment Note:** Per the course guidelines for three-member groups, separate Member 4 (Reports) and Member 5 (Supporting / standalone Doctor CRUD) modules are intentionally omitted. Clinic doctors/providers are represented as a validated selection list on the Appointment form.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## 3. Features & Role Permissions
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Role-Based Access Control (Server-Side Enforced)
+Permissions are enforced on the server using `EnsureUserHasRole` middleware (`role:admin`), Laravel Policies (`PatientPolicy`, `AppointmentPolicy`), and Gates (`access-admin`, `delete-records`). Hiding UI buttons is never relied on alone.
 
-```bash
-composer require laravel/boost --dev
+| Capability | Administrator (`admin`) | Clinic Staff (`staff`) | Unauthenticated Guest |
+| :--- | :---: | :---: | :---: |
+| Login / Logout / Password Reset | Yes | Yes | Login / Staff Register |
+| General Overview Dashboard (`/dashboard`) | Yes | Yes | Redirected to `/login` |
+| Dedicated Admin Dashboard (`/admin`) | Yes | **403 Forbidden** | Redirected to `/login` |
+| Staff Account Management (`/admin/staff`) | Yes | **403 Forbidden** | Redirected to `/login` |
+| Patients: List, Search, Create, View, Edit | Yes | Yes | Redirected to `/login` |
+| Patients: Delete (`DELETE /patients/{id}`) | Yes (blocked if appointments exist) | **403 Forbidden** | Redirected to `/login` |
+| Appointments: List, Filter, Create, View, Edit, Update Status | Yes | Yes | Redirected to `/login` |
+| Appointments: Delete (`DELETE /appointments/{id}`) | Yes | **403 Forbidden** | Redirected to `/login` |
 
-php artisan boost:install
-```
+### Security Highlights
+- **No Privilege Escalation:** `role` is excluded from `User::$fillable`. Public registration via Laravel Breeze always assigns the `staff` role and ignores any tampered `role` form input.
+- **Eloquent Only:** All database operations (including monthly dashboard chart aggregation) use Eloquent ORM and Collections with zero raw SQL queries.
+- **Safe Deletion Integrity:** `appointments.patient_id` uses `ON DELETE RESTRICT` at the database level and an explicit Eloquent check in `PatientController@destroy` so patients with existing appointments cannot be deleted without removing linked appointments first.
+- **Double-Booking Prevention:** `StoreAppointmentRequest` and `UpdateAppointmentRequest` block scheduling two non-cancelled appointments for the same provider at the exact same date and time.
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## 4. Technology Stack & Prerequisites
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Make sure the following tools are installed locally before setting up the project:
 
-## Code of Conduct
+- **PHP:** `8.2` or `8.3` (with `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo`, `sqlite3`/`pdo_sqlite` for running PHPUnit tests)
+- **Composer:** `2.6+`
+- **Node.js:** `20.x LTS` (or `18.18+`) and **npm:** `10.x+`
+- **Database:** MySQL `8.0+` or MariaDB `10.6+` (e.g., via XAMPP, Laragon, Herd, or standalone MySQL)
+- **Frameworks & Libraries:** Laravel `^12.0`, Laravel Breeze `^2.3`, Laravel Socialite `^5.18`, Pure HTML5 & Custom CSS3, Vanilla JavaScript (ES Modules), Chart.js `^4.4`
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## 5. Localhost Setup Guide
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Follow these steps in order after cloning the repository:
 
-## License
+1. **Clone the repository and enter the project folder:**
+   ```bash
+   git clone [https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git](https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git)
+   cd Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso
+   ```
+2. **Install PHP dependencies:**
+   ```bash
+   composer install
+   ```
+3. **Create your local `.env` file:**
+   - **Windows PowerShell:**
+     ```powershell
+     Copy-Item .env.example .env
+     ```
+   - **macOS / Linux / Git Bash:**
+     ```bash
+     cp .env.example .env
+     ```
+4. **Configure database credentials in `.env`:**
+   Open `.env` and set your local MySQL/MariaDB settings:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=clinic_appointment_ims
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+5. **Generate the Laravel application key:**
+   ```bash
+   php artisan key:generate
+   ```
+6. **Create the MySQL/MariaDB database:**
+   Create an empty database named `clinic_appointment_ims` in phpMyAdmin, TablePlus, MySQL Workbench, or via CLI:
+   ```sql
+   CREATE DATABASE clinic_appointment_ims CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+7. **Run database migrations and seeders:**
+   ```bash
+   php artisan migrate --seed
+   ```
+   This creates all tables and seeds **1 Admin, 2 Staff accounts, 12 fictional patients, and 16 fictional appointments**.
+8. **Install frontend dependencies:**
+   ```bash
+   npm install
+   ```
+9. **Start the pure CSS/JS asset watcher (Terminal 1):**
+   ```bash
+   npm run dev
+   ```
+10. **Start the Laravel development server (Terminal 2):**
+    ```bash
+    php artisan serve
+    ```
+11. **Open the application in your browser:**
+    Visit the URL printed by Laravel, normally: `http://127.0.0.1:8000`
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Everyday Maintenance Commands
+- **Stop the servers:** Press `Ctrl + C` in both terminal windows.
+- **Build production frontend assets (optional, lets you run without `npm run dev`):**
+  ```bash
+  npm run build
+  ```
+- **Reset the local demo database safely:**
+  ```bash
+  php artisan migrate:fresh --seed
+  ```
+- **Run automated PHPUnit feature tests (uses in-memory SQLite, does not affect MySQL data):**
+  ```bash
+  php artisan test
+  ```
+
+---
+
+## 6. Default Development Demo Accounts
+
+Seeded by `database/seeders/UserSeeder.php` when running `php artisan migrate --seed`:
+
+| Role | Email | Password | Landing Page |
+| :--- | :--- | :--- | :--- |
+| **Administrator** (`Three Heads, One Repo (Admin)`) | `admin@clinic.local` | `Admin@12345` | `/admin` (Admin Dashboard) |
+| **Clinic Staff** | `staff@clinic.local` | `Staff@12345` | `/dashboard` (Staff Dashboard) |
+| **Clinic Staff** | `nurse.staff@clinic.local` | `Staff@12345` | `/dashboard` (Staff Dashboard) |
+
+> **Security Notice:** These credentials are for **local academic development and classroom demonstration only**. Never deploy an application with default passwords; always change credentials, disable `APP_DEBUG`, and configure proper mail/TLS settings before any production deployment.
+
+### Google OAuth Sign-In ("Continue with Google")
+This project uses **Laravel Socialite** (`laravel/socialite`) for optional Google Sign-In on the Login and Staff Registration pages. New accounts signed in via Google automatically receive the **Clinic Staff** role (`staff`), never `admin`.
+
+To use Google Sign-In locally, add these Authorized Redirect URIs in **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client IDs**:
+- `http://127.0.0.1:8000/auth/google/callback`
+- `http://localhost:8000/auth/google/callback`
+
+Then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"` in your local `.env` file (never commit `.env` to GitHub).
+
+---
+
+## 7. Entity Relationship Diagram (ERD)
+
+The database contains three core domain tables (`users`, `patients`, `appointments`) plus Laravel framework tables (`sessions`, `password_reset_tokens`, `cache`, `jobs`):
+
+- **Relationship:** `patients` (`1`) — `<` (`0..*`) `appointments` via `appointments.patient_id` referencing `patients.id` with `ON DELETE RESTRICT`.
+- **ERD Image:** [`docs/erd.png`](docs/erd.png)
+- **Mermaid ERD Source:** [`docs/erd.mmd`](docs/erd.mmd)
+
+![Entity Relationship Diagram](docs/erd.png)
+
+---
+
+## 8. Git Workflow Guide (Teamwork Rules)
+
+Follow these rules to meet the course Git grading criteria (10+ meaningful commits per member, zero direct pushes to `main`, PR reviews by the Group Leader):
+
+1. **Group Leader initializes the shared GitHub repository** (`Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`) and pushes the initial base setup to `main`.
+2. **Each member works strictly on their assigned branch:**
+   ```bash
+   # Member 1 (Group Leader)
+   git checkout -b dev-member1-Manbiotan
+
+   # Member 2 (Patients Module)
+   git checkout -b dev-member2-Gonzalvo
+
+   # Member 3 (Appointments Module)
+   git checkout -b dev-member3-Orbiso
+   ```
+3. **Commit small, meaningful milestones** (at least 10 commits per member).
+4. **Open a Pull Request on GitHub** from your `dev-member*` branch into `main`.
+5. **Group Leader reviews and merges** all Pull Requests into `main`. Never push directly to `main`.
+
+---
+
+## 9. Module Screenshots
+
+### Member 1 — Authentication, Dashboards & Role Access
+
+**Login Page (Email/Password + Google OAuth)**
+
+![Login Page](docs/screenshots/01-login.png)
+
+**Staff Registration Page**
+
+![Staff Registration Page](docs/screenshots/01b-register.png)
+
+**Admin Dashboard (`/admin`) with KPI Cards & Chart.js Visualizations**
+
+![Admin Dashboard with KPI Cards and Chart.js](docs/screenshots/02-admin-dashboard.png)
+
+**Staff Overview Dashboard (`/dashboard`)**
+
+![Staff Overview Dashboard](docs/screenshots/03-staff-dashboard.png)
+
+**Admin Delete Confirmation Modal**
+
+![Admin Delete Confirmation Modal](docs/screenshots/08-delete-modal.png)
+
+### Member 2 — Patient Management (Main Records Module)
+
+**Patients Directory with Live Search & Pagination**
+
+![Patients Directory with Live Search and Pagination](docs/screenshots/04-patients-list.png)
+
+**Register New Patient Form**
+
+![Register New Patient Form](docs/screenshots/04b-patient-form.png)
+
+**Patient Profile & Linked Appointment History**
+
+![Patient Details and Appointment History](docs/screenshots/05-patient-details.png)
+
+### Member 3 — Appointment Management (Transaction Module)
+
+**Appointments List with Status Filters & Badges**
+
+![Appointments List with Status Filters](docs/screenshots/06-appointments-list.png)
+
+**Schedule New Appointment Form**
+
+![Schedule New Appointment Form](docs/screenshots/07-appointment-create.png)
+
+**Appointment Details & Quick Status Update**
+
+![Appointment Details and Quick Status Update](docs/screenshots/07b-appointment-show.png)
+
+---
+
+## 10. Troubleshooting Local Setup
+
+| Problem | Cause & Fix |
+| :--- | :--- |
+| **`Missing public/css

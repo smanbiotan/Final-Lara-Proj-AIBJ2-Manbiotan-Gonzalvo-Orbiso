@@ -1,0 +1,44 @@
+erDiagram
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        timestamp email_verified_at "nullable"
+        string password
+        string role "admin | staff (default: staff)"
+        string remember_token "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PATIENTS {
+        bigint id PK
+        string patient_code UK "Auto-generated (e.g. PAT-0001)"
+        string first_name
+        string last_name
+        date date_of_birth
+        string sex "Male | Female | Prefer not to say"
+        string contact_number
+        string email UK "nullable"
+        text address
+        string emergency_contact_name "nullable"
+        string emergency_contact_number "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    APPOINTMENTS {
+        bigint id PK
+        string appointment_code UK "Auto-generated (e.g. APT-0001)"
+        bigint patient_id FK "REFERENCES patients(id) ON DELETE RESTRICT"
+        date appointment_date
+        time appointment_time
+        string doctor_name
+        string reason_for_visit
+        string status "Pending | Approved | Completed | Cancelled"
+        text notes "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PATIENTS ||--o{ APPOINTMENTS : "has many (ON DELETE RESTRICT)"
