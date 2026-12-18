@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Patient;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
@@ -160,10 +161,18 @@ class PatientSeeder extends Seeder
             ],
         ];
 
+        $demoPatientUser = User::where('email', config('clinic.demo_accounts.patient.email'))->first();
+
         foreach ($patients as $data) {
             $patient = Patient::firstOrNew(['patient_code' => $data['patient_code']]);
             $patient->patient_code = $data['patient_code'];
             $patient->fill(collect($data)->except('patient_code')->all());
+
+            if ($data['patient_code'] === 'PAT-0001' && $demoPatientUser) {
+                $patient->user_id = $demoPatientUser->id;
+                $patient->email = $demoPatientUser->email;
+            }
+
             $patient->save();
         }
     }

@@ -6,12 +6,9 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Patient Model (Main Records Module)
- * Owned by Member 2 — Gerald EJ Gonzalvo.
- */
 class Patient extends Model
 {
     /** @use HasFactory<\Database\Factories\PatientFactory> */
@@ -24,6 +21,7 @@ class Patient extends Model
     ];
 
     protected $fillable = [
+        'user_id',
         'first_name',
         'last_name',
         'date_of_birth',
@@ -59,9 +57,11 @@ class Patient extends Model
         });
     }
 
-    /**
-     * A patient can have many appointments.
-     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
@@ -77,9 +77,6 @@ class Patient extends Model
         return $this->date_of_birth ? Carbon::parse($this->date_of_birth)->age : null;
     }
 
-    /**
-     * Search patients by code, name, contact number, or email using Eloquent.
-     */
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         $term = trim((string) $term);

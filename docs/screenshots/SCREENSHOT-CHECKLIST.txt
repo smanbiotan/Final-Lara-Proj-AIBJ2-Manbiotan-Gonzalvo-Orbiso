@@ -1,0 +1,17 @@
+CLINIC APPOINTMENT IMS — SCREENSHOT CAPTURE CHECKLIST (14 CAPTURES)
+All 14 PNG screenshots in docs/screenshots/ match README.md and Clinic-Appointment-IMS-Documentation-Final-v6.docx:
+
+01-login-portal.png          | URL: /login                    | Role: Guest (Sign-In, password toggle + Continue with Google)
+02-patient-register.png      | URL: /register                 | Role: Guest (Patient registration, split name + password toggles)
+03-admin-dashboard.png       | URL: /admin                    | Role: Admin (admin@clinic.local) - KPIs + offline Chart.js
+04-doctor-availability.png   | URL: /admin/doctor-availability| Role: Admin (3-layer weekly duty schedule + leave overrides)
+05-staff-dashboard.png       | URL: /dashboard                | Role: Staff (staff@clinic.local) - role-scoped navbar + queue
+06-staff-accounts-modal.png  | URL: /admin/staff              | Role: Admin (Staff directory + reusable Delete Confirmation Modal)
+07-patients-directory.png    | URL: /patients                 | Role: Admin / Staff (300ms debounced AJAX live search + pagination)
+08-patients-create.png       | URL: /patients/create          | Role: Admin / Staff (Register New Patient form)
+09-patients-show.png         | URL: /patients/1               | Role: Admin / Staff (PAT-0001 profile + linked visit history)
+10-patient-portal-ai.png     | URL: /patient/dashboard (Top)  | Role: Patient (patient@clinic.local) - Gemini AI & live 30-min slots
+11-patient-portal-history.png| URL: /patient/dashboard (Lower)| Role: Patient (patient@clinic.local) - My Appointments & profile sync
+12-appointments-directory.png| URL: /appointments             | Role: Admin / Staff (Status pills, urgency & AI/Portal source badges)
+13-appointments-create.png   | URL: /appointments/create      | Role: Admin / Staff (Schedule appointment + live patient preview)
+14-appointments-show.png     | URL: /appointments/{id}        | Role: Admin / Staff (Appointment detail + Quick Status Update)
