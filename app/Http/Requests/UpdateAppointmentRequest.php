@@ -7,10 +7,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/**
- * Validates updating an existing Appointment record.
- * Owned by Member 3 — Anthony Josh Orbiso.
- */
 class UpdateAppointmentRequest extends FormRequest
 {
     public function authorize(): bool
@@ -36,6 +32,7 @@ class UpdateAppointmentRequest extends FormRequest
             'doctor_name' => ['required', 'string', 'max:150'],
             'reason_for_visit' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::in(Appointment::STATUSES)],
+            'urgency' => ['nullable', Rule::in([Appointment::URGENCY_NORMAL, Appointment::URGENCY_HIGH])],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

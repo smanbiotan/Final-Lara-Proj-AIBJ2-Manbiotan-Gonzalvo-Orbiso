@@ -1,135 +1,108 @@
-<x-app-layout>
-    <x-slot name="title">Appointments</x-slot>
-    <x-slot name="header">
-        <h1 class="topbar-title">Appointment Management</h1>
-    </x-slot>
+@extends('layouts.app')
 
-    <div class="filter-pills">
-        <a href="{{ route('appointments.index', array_filter(['search' => $search, 'date' => $date])) }}"
-           class="filter-pill {{ $status === '' ? 'active' : '' }}">
-            All ({{ $statusCounts['all'] }})
-        </a>
-        @foreach ($statuses as $st)
-            <a href="{{ route('appointments.index', array_filter(['search' => $search, 'status' => $st, 'date' => $date])) }}"
-               class="filter-pill {{ $status === $st ? 'active' : '' }}">
-                {{ $st }} ({{ $statusCounts[$st] ?? 0 }})
-            </a>
-        @endforeach
-    </div>
+@section('title', 'Appointments — Clinic Appointment IMS')
+@section('page-header', true)
+@section('page-title', 'Appointment Schedule & Triage')
+@section('page-subtitle', 'Approve, complete, or reschedule outpatient visits — including AI-booked patient requests.')
 
-    <div class="card toolbar-card">
-        <form id="appointment-filter-form" method="GET" action="{{ route('appointments.index') }}" class="toolbar-form toolbar-form-appointments">
-            <div class="form-group">
-                <label for="appointment-search-input" class="form-label">Search Appointments</label>
-                <input type="text" id="appointment-search-input" name="search" value="{{ $search }}" placeholder="Patient name, code, doctor, or reason..." class="form-control">
-            </div>
+@section('page-actions')
+    <a href="{{ route('appointments.create') }}" class="btn btn-primary">+ Schedule Appointment</a>
+@endsection
 
-            <div class="form-group">
-                <label for="appointment-status-filter" class="form-label">Status</label>
-                <select id="appointment-status-filter" name="status" class="form-control">
-                    <option value="">All Statuses</option>
-                    @foreach ($statuses as $st)
-                        <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="appointment-date-filter" class="form-label">Appointment Date</label>
-                <input type="date" id="appointment-date-filter" name="date" value="{{ $date }}" class="form-control">
-            </div>
+@section('content')
+    <section class="panel" style="margin-bottom: 1.25rem;">
+        <form method="GET" action="{{ route('appointments.index') }}" class="filter-bar">
+            <input type="text" name="search" value="{{ $search }}" placeholder="Search code, patient, doctor, or reason..." class="form-control">
+            <select name="status" class="form-control">
+                <option value="">All Statuses</option>
+                @foreach($statuses as $st)
+                    <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
+                @endforeach
+            </select>
+            <input type="date" name="date" value="{{ $date }}" class="form-control">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            @if($search !== '' || $status !== '' || $date !== '')
+                <a href="{{ route('appointments.index') }}" class="btn btn-ghost">Reset</a>
+            @endif
         </form>
+    </section>
 
-        <div class="toolbar-actions">
-            <button type="submit" form="appointment-filter-form" class="btn btn-secondary">Filter</button>
-            @if ($search || $status || $date)
-                <a href="{{ route('appointments.index') }}" class="btn btn-secondary">Reset</a>
-            @endif
-            <a href="{{ route('appointments.create') }}" class="btn btn-primary">+ New Appointment</a>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="table-meta-bar">
-            <span>Showing <strong>{{ $appointments->firstItem() ?? 0 }}</strong> to <strong>{{ $appointments->lastItem() ?? 0 }}</strong> of <strong>{{ $appointments->total() }}</strong> appointment(s)</span>
-            @if (! Auth::user()->isAdmin())
-                <span>Delete action restricted to Administrators</span>
-            @endif
-        </div>
-
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Code</th>
-                        <th>Patient</th>
-                        <th>Schedule</th>
-                        <th>Provider &amp; Reason</th>
-                        <th>Status</th>
-                        <th class="text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($appointments as $appointment)
-                        <tr>
-                            <td class="whitespace-nowrap">
-                                <span class="code-tag">{{ $appointment->appointment_code }}</span>
-                            </td>
-                            <td>
-                                <a href="{{ route('patients.show', $appointment->patient) }}" class="text-bold">
-                                    {{ $appointment->patient->full_name }}
-                                </a>
-                                <p class="text-small text-muted">{{ $appointment->patient->patient_code }} • {{ $appointment->patient->contact_number }}</p>
-                            </td>
-                            <td class="whitespace-nowrap">
-                                <p class="text-semibold">{{ $appointment->appointment_date->format('M d, Y') }}</p>
-                                <p class="text-small text-muted">{{ $appointment->formatted_time }}</p>
-                            </td>
-                            <td>
-                                <p class="text-semibold">{{ $appointment->doctor_name }}</p>
-                                <p class="text-small text-muted">{{ \Illuminate\Support\Str::limit($appointment->reason_for_visit, 55) }}</p>
-                            </td>
-                            <td class="whitespace-nowrap">
-                                <span class="status-pill {{ $appointment->status_badge_class }}">{{ $appointment->status }}</span>
-                            </td>
-                            <td class="text-right whitespace-nowrap">
-                                <div class="table-actions">
-                                    <a href="{{ route('appointments.show', $appointment) }}" class="action-link action-view">View</a>
-                                    <a href="{{ route('appointments.edit', $appointment) }}" class="action-link action-edit">Edit</a>
-                                    @can('delete', $appointment)
-                                        <button
-                                            type="button"
-                                            data-delete-trigger
-                                            data-delete-url="{{ route('appointments.destroy', $appointment) }}"
-                                            data-delete-name="{{ $appointment->appointment_code }} for {{ $appointment->patient->full_name }}"
-                                            data-delete-type="Appointment"
-                                            class="action-link action-delete"
-                                        >
-                                            Delete
-                                        </button>
-                                    @endcan
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="empty-state">
-                                <p class="empty-state-title">No appointments found for the selected filters.</p>
-                                <p class="text-small">Adjust the search filters or schedule a new appointment.</p>
-                                <div class="mt-4">
-                                    <a href="{{ route('appointments.create') }}" class="btn btn-primary btn-sm">Schedule Appointment</a>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if ($appointments->hasPages())
-            <div class="pagination-wrapper">
-                {{ $appointments->links() }}
+    <section class="panel">
+        @if($appointments->isEmpty())
+            <div class="empty-state">
+                <p>No appointments matched your current filter.</p>
             </div>
+        @else
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Patient</th>
+                            <th>Date &amp; Time</th>
+                            <th>Provider</th>
+                            <th>Reason &amp; Channel</th>
+                            <th>Status</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($appointments as $appointment)
+                            <tr>
+                                <td>
+                                    <a href="{{ route('appointments.show', $appointment) }}" class="table-link">{{ $appointment->appointment_code }}</a>
+                                </td>
+                                <td>
+                                    <a href="{{ route('patients.show', $appointment->patient) }}" class="table-link">
+                                        {{ $appointment->patient?->full_name ?? '—' }}
+                                    </a>
+                                    <div class="text-xs text-muted">{{ $appointment->patient?->patient_code }}</div>
+                                </td>
+                                <td>
+                                    <div>{{ $appointment->appointment_date?->format('M d, Y') }}</div>
+                                    <small class="text-muted">{{ $appointment->formatted_time }}</small>
+                                </td>
+                                <td>{{ $appointment->doctor_name }}</td>
+                                <td>
+                                    <div>{{ $appointment->reason_for_visit }}</div>
+                                    <div class="inline-badges" style="margin-top: 0.2rem;">
+                                        <span class="badge {{ $appointment->isAiBooked() ? 'badge-ai' : 'badge-slate' }}">
+                                            {{ $appointment->booked_via_label }}
+                                        </span>
+                                        @if($appointment->isUrgent())
+                                            <span class="badge badge-urgent">URGENT</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="status-pill {{ $appointment->status_badge_class }}">{{ $appointment->status }}</span>
+                                </td>
+                                <td class="text-right">
+                                    <div class="table-actions">
+                                        @if($appointment->status === \App\Models\Appointment::STATUS_PENDING)
+                                            <form method="POST" action="{{ route('appointments.status', $appointment) }}" class="inline-form">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="Approved">
+                                                <button type="submit" class="btn btn-teal btn-sm">Approve</button>
+                                            </form>
+                                        @endif
+                                        <a href="{{ route('appointments.edit', $appointment) }}" class="btn btn-outline btn-sm">Edit</a>
+                                        @if(auth()->user()->isAdmin())
+                                            <form method="POST" action="{{ route('appointments.destroy', $appointment) }}" class="inline-form" onsubmit="return confirm('Delete appointment {{ $appointment->appointment_code }}?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-wrap">{{ $appointments->links() }}</div>
         @endif
-    </div>
-</x-app-layout>
+    </section>
+@endsection

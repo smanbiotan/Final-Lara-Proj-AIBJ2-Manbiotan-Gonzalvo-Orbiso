@@ -3,14 +3,12 @@
 namespace App\Http\Requests;
 
 use App\Models\Appointment;
+use App\Models\Doctor;
+use App\Services\AvailabilityService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/**
- * Validates creating a new Appointment record.
- * Owned by Member 3 — Anthony Josh Orbiso.
- */
 class StoreAppointmentRequest extends FormRequest
 {
     public function authorize(): bool
@@ -36,6 +34,7 @@ class StoreAppointmentRequest extends FormRequest
             'doctor_name' => ['required', 'string', 'max:150'],
             'reason_for_visit' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::in(Appointment::STATUSES)],
+            'urgency' => ['nullable', Rule::in([Appointment::URGENCY_NORMAL, Appointment::URGENCY_HIGH])],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -50,10 +49,6 @@ class StoreAppointmentRequest extends FormRequest
         ];
     }
 
-    /**
-     * Prevent double-booking the same provider at the exact same date & time
-     * unless the existing appointment is Cancelled.
-     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
@@ -63,6 +58,24 @@ class StoreAppointmentRequest extends FormRequest
 
             if ($this->input('status') === Appointment::STATUS_CANCELLED) {
                 return;
+            }
+
+            $doctor = Doctor::where('display_name', $this->input('doctor_name'))
+                ->orWhere('name', $this->input('doctor_name'))
+                ->first();
+
+            if ($doctor) {
+                $check = app(AvailabilityService::class)->isSlotAvailable(
+                    $doctor,
+                    (string) $this->input('appointment_date'),
+                    (string) $this->input('appointment_time')
+                );
+
+                if (! $check['available']) {
+                    $validator->errors()->add('appointment_time', $check['reason']);
+
+                    return;
+                }
             }
 
             $normalizedTime = $this->input('appointment_time') . ':00';
