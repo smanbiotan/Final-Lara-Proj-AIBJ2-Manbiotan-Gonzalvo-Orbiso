@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-const cssSrc = path.join(root, 'resources', 'css', 'app.css');
+const cssSrc = fs.existsSync(path.join(root, 'resources', 'css', 'clinic.css'))
+    ? path.join(root, 'resources', 'css', 'clinic.css')
+    : path.join(root, 'resources', 'css', 'app.css');
 const cssOut = path.join(root, 'public', 'css', 'app.css');
 const jsOut = path.join(root, 'public', 'js', 'app.js');
 

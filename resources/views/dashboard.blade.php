@@ -1,102 +1,128 @@
-<x-app-layout>
-    <x-slot name="title">Overview Dashboard</x-slot>
-    <x-slot name="header">
-        <h1 class="topbar-title">Clinic Overview Dashboard</h1>
-    </x-slot>
+@extends('layouts.app')
 
-    <section class="hero-banner">
-        <div>
-            <p class="hero-banner-kicker">{{ Auth::user()->roleLabel() }} Workspace</p>
-            <h2>Welcome back, {{ Auth::user()->name }}</h2>
-            <p>Manage outpatient records, schedule clinic visits, and monitor daily appointments.</p>
-        </div>
-        <div class="hero-banner-actions">
-            <a href="{{ route('patients.create') }}" class="btn btn-white">+ Register Patient</a>
-            <a href="{{ route('appointments.create') }}" class="btn btn-ghost-light">+ New Appointment</a>
-        </div>
-    </section>
+@section('title', 'Clinic Staff Dashboard — Clinic Appointment IMS')
+@section('page-header', true)
+@section('page-title', 'Clinic Operations Dashboard')
+@section('page-subtitle', 'Daily patient intake, AI appointment triage, and upcoming consultation schedule.')
 
-    <section class="grid-kpi">
+@section('page-actions')
+    <a href="{{ route('patients.create') }}" class="btn btn-outline">+ Register Patient</a>
+    <a href="{{ route('appointments.create') }}" class="btn btn-primary">+ New Appointment</a>
+@endsection
+
+@section('content')
+    <div class="kpi-grid kpi-grid-4">
         <div class="kpi-card">
-            <p class="kpi-label">Total Patients</p>
-            <p class="kpi-value">{{ number_format($stats['total_patients']) }}</p>
-            <a href="{{ route('patients.index') }}" class="kpi-meta text-semibold text-clinic">View directory &rarr;</a>
+            <span class="kpi-label">Total Patients</span>
+            <strong class="kpi-value">{{ $stats['total_patients'] }}</strong>
+            <span class="kpi-meta">Active clinic registry</span>
         </div>
-        <div class="kpi-card">
-            <p class="kpi-label">Total Appointments</p>
-            <p class="kpi-value">{{ number_format($stats['total_appointments']) }}</p>
-            <span class="kpi-meta">{{ $stats['today_appointments'] }} scheduled today</span>
+        <div class="kpi-card kpi-teal">
+            <span class="kpi-label">Today's Visits</span>
+            <strong class="kpi-value">{{ $stats['today_appointments'] }}</strong>
+            <span class="kpi-meta">{{ now()->format('M d, Y') }}</span>
         </div>
-        <div class="kpi-card">
-            <p class="kpi-label text-warning">Pending Review</p>
-            <p class="kpi-value text-warning">{{ number_format($stats['pending_appointments']) }}</p>
-            <a href="{{ route('appointments.index', ['status' => 'Pending']) }}" class="kpi-meta text-semibold text-warning">Review pending &rarr;</a>
+        <div class="kpi-card kpi-amber">
+            <span class="kpi-label">Pending Queue</span>
+            <strong class="kpi-value">{{ $stats['pending_appointments'] }}</strong>
+            <span class="kpi-meta">{{ $stats['urgent_pending'] }} urgent priority</span>
         </div>
-        <div class="kpi-card">
-            <p class="kpi-label text-success">Completed Visits</p>
-            <p class="kpi-value text-success">{{ number_format($stats['completed_appointments']) }}</p>
-            <a href="{{ route('appointments.index', ['status' => 'Completed']) }}" class="kpi-meta text-semibold text-success">View completed &rarr;</a>
-        </div>
-    </section>
-
-    <div class="grid-asymmetric">
-        <div class="card">
-            <div class="card-header">
-                <div>
-                    <h3 class="card-title">Upcoming Appointments</h3>
-                    <p class="card-subtitle">Scheduled from today onwards</p>
-                </div>
-                <a href="{{ route('appointments.index') }}" class="text-small text-semibold">View all</a>
-            </div>
-
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Patient</th>
-                            <th>Schedule</th>
-                            <th>Provider</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($upcomingAppointments as $appointment)
-                            <tr>
-                                <td>
-                                    <a href="{{ route('appointments.show', $appointment) }}" class="text-bold">
-                                        {{ $appointment->patient->full_name }}
-                                    </a>
-                                    <p class="text-small text-muted">{{ $appointment->appointment_code }}</p>
-                                </td>
-                                <td class="whitespace-nowrap">
-                                    <p class="text-semibold">{{ $appointment->appointment_date->format('M d, Y') }}</p>
-                                    <p class="text-small text-muted">{{ $appointment->formatted_time }}</p>
-                                </td>
-                                <td class="text-muted">{{ $appointment->doctor_name }}</td>
-                                <td class="whitespace-nowrap">
-                                    <span class="status-pill {{ $appointment->status_badge_class }}">{{ $appointment->status }}</span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="empty-state">No upcoming appointments scheduled yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="card card-body">
-            <h3 class="card-title">Appointments by Status</h3>
-            <p class="card-subtitle">Live distribution from the database</p>
-            <div class="chart-container">
-                <canvas
-                    id="appointmentsStatusChart"
-                    data-labels='@json($statusChartData["labels"])'
-                    data-values='@json($statusChartData["counts"])'
-                ></canvas>
-            </div>
+        <div class="kpi-card kpi-slate">
+            <span class="kpi-label">Approved / Completed</span>
+            <strong class="kpi-value">{{ $stats['approved_appointments'] }} / {{ $stats['completed_appointments'] }}</strong>
+            <span class="kpi-meta">Confirmed &amp; finished</span>
         </div>
     </div>
-</x-app-layout>
+
+    <div class="dashboard-main-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Upcoming &amp; Priority Triage Queue</h2>
+                    <p class="panel-subtitle">Urgent pending requests appear at the top for immediate clinic staff action.</p>
+                </div>
+                <a href="{{ route('appointments.index') }}" class="btn btn-outline btn-sm">All Appointments</a>
+            </div>
+
+            @if($upcomingAppointments->isEmpty())
+                <div class="empty-state">
+                    <p>No upcoming appointments scheduled.</p>
+                </div>
+            @else
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Patient</th>
+                                <th>Date &amp; Time</th>
+                                <th>Doctor</th>
+                                <th>Triage / Source</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($upcomingAppointments as $appt)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('appointments.show', $appt) }}" class="table-link">{{ $appt->appointment_code }}</a>
+                                    </td>
+                                    <td>{{ $appt->patient?->full_name ?? '—' }}</td>
+                                    <td>{{ $appt->appointment_date?->format('M d, Y') }} · {{ $appt->formatted_time }}</td>
+                                    <td>{{ $appt->doctor_name }}</td>
+                                    <td>
+                                        <span class="badge {{ $appt->isAiBooked() ? 'badge-ai' : 'badge-slate' }}">{{ $appt->booked_via_label }}</span>
+                                        @if($appt->isUrgent())
+                                            <span class="badge badge-urgent">URGENT</span>
+                                        @endif
+                                    </td>
+                                    <td><span class="status-pill {{ $appt->status_badge_class }}">{{ $appt->status }}</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Status Breakdown</h2>
+                    <p class="panel-subtitle">Current clinic queue distribution.</p>
+                </div>
+            </div>
+            <div class="chart-canvas-wrap">
+                <canvas id="staffStatusChart"></canvas>
+            </div>
+        </section>
+    </div>
+    @include('partials.doctor-schedules', [
+        'doctors' => $doctors,
+        'daysOfWeek' => $daysOfWeek,
+        'context' => 'staff',
+    ])
+@endsection
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const ctx = document.getElementById('staffStatusChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: @json($statusChartData['labels']),
+                    datasets: [{
+                        data: @json($statusChartData['counts']),
+                        backgroundColor: ['#f59e0b', '#0d9488', '#2563eb', '#e11d48'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        });
+    </script>
+@endpush
