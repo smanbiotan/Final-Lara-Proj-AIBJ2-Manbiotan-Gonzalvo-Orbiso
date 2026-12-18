@@ -8,10 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Appointment Model (Transaction Module)
- * Owned by Member 3 — Anthony Josh Orbiso.
- */
 class Appointment extends Model
 {
     /** @use HasFactory<\Database\Factories\AppointmentFactory> */
@@ -22,6 +18,13 @@ class Appointment extends Model
     public const STATUS_COMPLETED = 'Completed';
     public const STATUS_CANCELLED = 'Cancelled';
 
+    public const URGENCY_NORMAL = 'normal';
+    public const URGENCY_HIGH = 'high';
+
+    public const BOOKED_VIA_STAFF = 'staff';
+    public const BOOKED_VIA_PATIENT_MANUAL = 'patient_manual';
+    public const BOOKED_VIA_PATIENT_AI = 'patient_ai';
+
     public const STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_APPROVED,
@@ -29,25 +32,26 @@ class Appointment extends Model
         self::STATUS_CANCELLED,
     ];
 
-    /**
-     * Predefined clinic providers for consistent selection without a separate Doctor CRUD module.
-     */
     public const DOCTORS = [
-        'Dr. Maria Elena Santos (General Medicine)',
-        'Dr. Jose Rafael Villanueva (Internal Medicine)',
-        'Dr. Clarissa Mendoza (Pediatrics)',
-        'Dr. Ramon Alfonso Cruz (Family Medicine)',
+        'Dr. Miguel Antonio Santos (General Medicine)',
+        'Dr. Camille Rose Reyes (General Medicine)',
+        'Dr. Rafael Jose Mendoza (Internal Medicine)',
+        'Dr. Patricia Mae Lim (Internal Medicine)',
         'Dr. Angela Mae Bautista (OB-GYN)',
     ];
 
     protected $fillable = [
         'patient_id',
+        'doctor_id',
         'appointment_date',
         'appointment_time',
         'doctor_name',
         'reason_for_visit',
         'status',
+        'urgency',
+        'booked_via',
         'notes',
+        'ai_prompt',
     ];
 
     protected function casts(): array
@@ -75,24 +79,64 @@ class Appointment extends Model
             if (empty($appointment->status)) {
                 $appointment->status = self::STATUS_PENDING;
             }
+
+            if (empty($appointment->urgency)) {
+                $appointment->urgency = self::URGENCY_NORMAL;
+            }
+
+            if (empty($appointment->booked_via)) {
+                $appointment->booked_via = self::BOOKED_VIA_STAFF;
+            }
+
+            if (empty($appointment->doctor_id) && ! empty($appointment->doctor_name)) {
+                $matched = Doctor::where('display_name', $appointment->doctor_name)
+                    ->orWhere('name', $appointment->doctor_name)
+                    ->first();
+                if ($matched) {
+                    $appointment->doctor_id = $matched->id;
+                }
+            } elseif (! empty($appointment->doctor_id) && empty($appointment->doctor_name)) {
+                $matched = Doctor::find($appointment->doctor_id);
+                if ($matched) {
+                    $appointment->doctor_name = $matched->display_name;
+                }
+            }
         });
     }
 
-    /**
-     * Normalize appointment_time to HH:MM:00 for cross-database (MySQL/MariaDB/SQLite) consistency.
-     */
     public function setAppointmentTimeAttribute(string $value): void
     {
         $trimmed = trim($value);
         $this->attributes['appointment_time'] = strlen($trimmed) === 5 ? "{$trimmed}:00" : $trimmed;
     }
 
-    /**
-     * An appointment belongs to a patient.
-     */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    public function doctor(): BelongsTo
+    {
+        return $this->belongsTo(Doctor::class);
+    }
+
+    public function isUrgent(): bool
+    {
+        return $this->urgency === self::URGENCY_HIGH;
+    }
+
+    public function isAiBooked(): bool
+    {
+        return $this->booked_via === self::BOOKED_VIA_PATIENT_AI;
+    }
+
+    public function getBookedViaLabelAttribute(): string
+    {
+        return match ($this->booked_via) {
+            self::BOOKED_VIA_PATIENT_AI => 'AI Assistant',
+            self::BOOKED_VIA_PATIENT_MANUAL => 'Patient Portal',
+            default => 'Clinic Staff',
+        };
     }
 
     public function getFormattedTimeAttribute(): string
