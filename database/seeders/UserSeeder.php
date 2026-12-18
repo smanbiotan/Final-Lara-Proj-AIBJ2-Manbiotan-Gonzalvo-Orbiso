@@ -6,10 +6,6 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Seeds development Admin and Staff accounts using values configured in .env / config/clinic.php.
- * Owned by Member 1 — Sherwin Alvin Manbiotan.
- */
 class UserSeeder extends Seeder
 {
     public function run(): void
@@ -35,6 +31,12 @@ class UserSeeder extends Seeder
                 'password' => $demo['nurse_staff']['password'],
                 'role' => User::ROLE_STAFF,
             ],
+            [
+                'email' => $demo['patient']['email'],
+                'name' => $demo['patient']['name'],
+                'password' => $demo['patient']['password'],
+                'role' => User::ROLE_PATIENT,
+            ],
         ];
 
         foreach ($accounts as $data) {
@@ -42,7 +44,6 @@ class UserSeeder extends Seeder
             $user->name = $data['name'];
             $user->password = Hash::make($data['password']);
             $user->email_verified_at = now();
-            // Explicitly assign role outside mass assignment
             $user->role = $data['role'];
             $user->save();
         }

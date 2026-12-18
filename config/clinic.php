@@ -1,13 +1,6 @@
 <?php
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Local Development Demo Accounts
-    |--------------------------------------------------------------------------
-    | Used ONLY by Database\Seeders\UserSeeder for local development and
-    | classroom demonstrations. Never use default passwords in production.
-    */
     'demo_accounts' => [
         'admin' => [
             'name' => 'Three Heads, One Repo (Admin)',
@@ -23,6 +16,11 @@ return [
             'name' => 'Maria Clara Reyes (Staff)',
             'email' => env('DEMO_NURSE_STAFF_EMAIL', 'nurse.staff@clinic.local'),
             'password' => env('DEMO_NURSE_STAFF_PASSWORD', 'Staff@12345'),
+        ],
+        'patient' => [
+            'name' => 'Mateo Dela Cruz',
+            'email' => env('DEMO_PATIENT_EMAIL', 'patient@clinic.local'),
+            'password' => env('DEMO_PATIENT_PASSWORD', 'Patient@12345'),
         ],
     ],
 ];

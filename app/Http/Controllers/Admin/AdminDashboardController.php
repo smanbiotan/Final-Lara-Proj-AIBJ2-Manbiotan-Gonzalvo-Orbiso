@@ -4,17 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\View\View;
 
-/**
- * Dedicated Admin Dashboard Controller (/admin).
- * Accessible strictly to Admin users via 'role:admin' middleware.
- * Uses pure Eloquent queries (no raw SQL).
- * Owned by Member 1 — Sherwin Alvin Manbiotan.
- */
 class AdminDashboardController extends Controller
 {
     public function index(): View
@@ -23,11 +18,16 @@ class AdminDashboardController extends Controller
             'total_patients' => Patient::count(),
             'total_appointments' => Appointment::count(),
             'pending_appointments' => Appointment::where('status', Appointment::STATUS_PENDING)->count(),
+            'urgent_pending' => Appointment::where('status', Appointment::STATUS_PENDING)
+                ->where('urgency', Appointment::URGENCY_HIGH)
+                ->count(),
             'approved_appointments' => Appointment::where('status', Appointment::STATUS_APPROVED)->count(),
             'completed_appointments' => Appointment::where('status', Appointment::STATUS_COMPLETED)->count(),
             'cancelled_appointments' => Appointment::where('status', Appointment::STATUS_CANCELLED)->count(),
             'total_staff' => User::where('role', User::ROLE_STAFF)->count(),
             'total_admins' => User::where('role', User::ROLE_ADMIN)->count(),
+            'total_patient_accounts' => User::where('role', User::ROLE_PATIENT)->count(),
+            'active_doctors' => Doctor::where('is_active', true)->count(),
         ];
 
         $statusChartData = [
@@ -40,7 +40,6 @@ class AdminDashboardController extends Controller
             ],
         ];
 
-        // Pure Eloquent monthly aggregation over the last 6 months (zero raw SQL)
         $startMonth = Carbon::today()->startOfMonth()->subMonths(5);
         $endMonth = Carbon::today()->endOfMonth();
 

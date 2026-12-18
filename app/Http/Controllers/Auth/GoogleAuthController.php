@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,12 +13,6 @@ use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
-/**
- * Handles "Continue with Google" OAuth 2.0 Sign-In via Laravel Socialite.
- * Security rule: New accounts created via Google ALWAYS receive the 'staff' role, never 'admin'.
- * Existing accounts retain their assigned role (Admin or Staff).
- * Owned by Member 1 — Sherwin Alvin Manbiotan.
- */
 class GoogleAuthController extends Controller
 {
     public function redirect(): RedirectResponse
@@ -34,6 +29,13 @@ class GoogleAuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->user();
+        } catch (\Laravel\Socialite\Two\InvalidStateException $e) {
+            try {
+                $googleUser = Socialite::driver('google')->stateless()->user();
+            } catch (Throwable $inner) {
+                return redirect()->route('login')
+                    ->with('error', 'Google Sign-In session expired. Please try again or sign in with your email and password.');
+            }
         } catch (Throwable $e) {
             return redirect()->route('login')
                 ->with('error', 'Google Sign-In was cancelled or failed. Please try again or sign in with your email and password.');
@@ -60,25 +62,41 @@ class GoogleAuthController extends Controller
             }
             $user->save();
         } else {
+            $displayName = $googleUser->getName() ?: Str::before($email, '@');
             $user = new User([
-                'name' => $googleUser->getName() ?: Str::before($email, '@'),
+                'name' => $displayName,
                 'email' => $email,
                 'password' => Hash::make(Str::random(32)),
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
             ]);
-            // Explicitly enforce Staff role to prevent privilege escalation
-            $user->role = User::ROLE_STAFF;
+            $user->role = User::ROLE_PATIENT;
             $user->email_verified_at = now();
             $user->save();
+
+            $existingPatient = Patient::whereNull('user_id')->where('email', $email)->first();
+            if ($existingPatient) {
+                $existingPatient->user_id = $user->id;
+                $existingPatient->save();
+            } else {
+                $parts = preg_split('/\s+/', trim($displayName), 2);
+                Patient::create([
+                    'user_id' => $user->id,
+                    'first_name' => $parts[0] ?? $displayName,
+                    'last_name' => $parts[1] ?? 'Patient',
+                    'date_of_birth' => '1995-01-01',
+                    'sex' => 'Prefer not to say',
+                    'contact_number' => '09000000000',
+                    'email' => $email,
+                    'address' => 'Update your address in Patient Portal',
+                ]);
+            }
         }
 
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        $targetRoute = $user->isAdmin() ? 'admin.dashboard' : 'dashboard';
-
-        return redirect()->intended(route($targetRoute, absolute: false))
+        return redirect()->intended(route($user->dashboardRouteName(), absolute: false))
             ->with('success', "Signed in with Google as {$user->name}.");
     }
 }
