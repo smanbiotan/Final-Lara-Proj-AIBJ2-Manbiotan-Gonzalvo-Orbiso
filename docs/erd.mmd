@@ -3,9 +3,11 @@ erDiagram
         bigint id PK
         string name
         string email UK
+        string google_id UK "nullable"
+        string avatar "nullable"
         timestamp email_verified_at "nullable"
         string password
-        string role "admin | staff (default: staff)"
+        string role "admin | staff | patient (default: staff)"
         string remember_token "nullable"
         timestamp created_at
         timestamp updated_at
@@ -13,6 +15,7 @@ erDiagram
 
     PATIENTS {
         bigint id PK
+        bigint user_id FK "nullable, unique -> users(id) ON DELETE SET NULL"
         string patient_code UK "Auto-generated (e.g. PAT-0001)"
         string first_name
         string last_name
@@ -27,18 +30,60 @@ erDiagram
         timestamp updated_at
     }
 
+    DOCTORS {
+        bigint id PK
+        string name UK
+        string specialty
+        string display_name UK
+        smallint slot_duration_minutes "default: 30"
+        boolean is_active "default: true"
+        text bio "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    DOCTOR_SCHEDULES {
+        bigint id PK
+        bigint doctor_id FK "REFERENCES doctors(id) ON DELETE CASCADE"
+        tinyint day_of_week "0=Sun .. 6=Sat (unique with doctor_id)"
+        time start_time "default: 08:00:00"
+        time end_time "default: 17:00:00"
+        boolean is_available "default: true"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    DOCTOR_UNAVAILABILITIES {
+        bigint id PK
+        bigint doctor_id FK "REFERENCES doctors(id) ON DELETE CASCADE"
+        date unavailable_date
+        time start_time "nullable (null = full day)"
+        time end_time "nullable (null = full day)"
+        string reason "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
     APPOINTMENTS {
         bigint id PK
         string appointment_code UK "Auto-generated (e.g. APT-0001)"
         bigint patient_id FK "REFERENCES patients(id) ON DELETE RESTRICT"
+        bigint doctor_id FK "nullable -> doctors(id) ON DELETE SET NULL"
         date appointment_date
         time appointment_time
         string doctor_name
         string reason_for_visit
         string status "Pending | Approved | Completed | Cancelled"
+        string urgency "normal | high (default: normal)"
+        string booked_via "staff | patient_manual | patient_ai"
         text notes "nullable"
+        text ai_prompt "nullable"
         timestamp created_at
         timestamp updated_at
     }
 
-    PATIENTS ||--o{ APPOINTMENTS : "has many (ON DELETE RESTRICT)"
+    USERS ||--o| PATIENTS : "links portal account (ON DELETE SET NULL)"
+    PATIENTS ||--o{ APPOINTMENTS : "books visits (ON DELETE RESTRICT)"
+    DOCTORS ||--o{ DOCTOR_SCHEDULES : "defines weekly duty (ON DELETE CASCADE)"
+    DOCTORS ||--o{ DOCTOR_UNAVAILABILITIES : "blocks leave/hours (ON DELETE CASCADE)"
+    DOCTORS ||--o{ APPOINTMENTS : "assigned provider (ON DELETE SET NULL)"

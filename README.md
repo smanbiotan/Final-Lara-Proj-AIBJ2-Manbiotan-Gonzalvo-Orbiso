@@ -1,91 +1,56 @@
-# Clinic Appointment Information Management System
+# Clinic Appointment Information Management System (Clinic Appointment IMS)
 
-A complete, role-based **Clinic Appointment Information Management System** built with **Laravel 12**, **Laravel Breeze**, **Blade**, **Custom CSS**, **Vanilla JavaScript**, **Chart.js**, and **MySQL / MariaDB** for a three-member BSIT final project.
+A three-role outpatient **Clinic Appointment Information Management System** built with **Laravel 12**, **MySQL (3NF)**, **Google Gemini AI** (with automatic offline PHP NLP fallback), **Google OAuth 2.0 (Laravel Socialite)**, **Chart.js**, and pure **HTML5, Custom CSS3, and Vanilla JavaScript**.
 
----
-
-## 1. Project Information
-
-- **System Name:** Clinic Appointment Information Management System
+- **Course:** IT 110 — BSIT Final Project (Laravel Web Application Development)
+- **Section:** BSIT — AIBJ2
 - **Group Name:** Three Heads, One Repo
-- **Course:** IT 110 — BSIT Final Project (1st Semester, SY 2026–2027)
-- **Class Section:** `AIBJ2`
-- **GitHub Repository:** `https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`
+- **Institution:** Caraga State University – Main Campus (CCIS)
 
 ---
 
-## 2. Group Members, Modules & Branches
+## Group Members, Modules, and Branches
 
-| Member | Full Name | Role | Assigned Module & Responsibilities | Git Branch |
-| :--- | :--- | :--- | :--- | :--- |
-| **Member 1** | **Sherwin Alvin Manbiotan** | Group Leader | Laravel setup, Laravel Breeze authentication, Google OAuth (Socialite), Admin & Staff role middleware/policies, Admin Dashboard (`/admin`) with KPI cards & Chart.js visualizations, Staff Account Management, shared layout/navigation, and PR reviews/merges | `dev-member1-Manbiotan` |
-| **Member 2** | **Gerald EJ Gonzalvo** | Developer | **Patient Management (Main Records Module):** `patients` migration, `Patient` model, `PatientController`, `StorePatientRequest` / `UpdatePatientRequest`, `PatientPolicy`, `PatientSeeder` (12 records), CRUD views, live debounced JS search, pagination, and safe-deletion protection | `dev-member2-Gonzalvo` |
-| **Member 3** | **Anthony Josh Orbiso** | Developer | **Appointment Management (Transaction Module):** `appointments` migration (`patient_id` FK), `Appointment` model (`belongsTo` Patient), `AppointmentController`, `StoreAppointmentRequest` / `UpdateAppointmentRequest`, `AppointmentPolicy`, `AppointmentSeeder` (16 records), CRUD views, patient dropdown, double-booking prevention, status workflow badges, and real-time JS date/time & patient-preview feedback | `dev-member3-Orbiso` |
-
-> **Course Alignment Note:** Per the course guidelines for three-member groups, separate Member 4 (Reports) and Member 5 (Supporting / standalone Doctor CRUD) modules are intentionally omitted. Clinic doctors/providers are represented as a validated selection list on the Appointment form.
+| Member | Full Name | Assigned Module | Git Branch |
+| :--- | :--- | :--- | :--- |
+| **Member 1 (Leader)** | Sherwin Alvin Manbiotan | Authentication (Breeze + Google OAuth 2.0), 3-Role RBAC (`admin`, `staff`, `patient`), Admin & Staff Dashboards (Offline Chart.js), 3-Layer Doctor Availability Manager, Staff Accounts, Shared Role-Scoped Navbar, Delete Modal & Integration | `dev-member1-Manbiotan` |
+| **Member 2** | Gerald EJ Gonzalvo | Main Records Module — Patients CRUD (`PAT-XXXX`), 300ms Debounced AJAX Live Search, Sex Filter, Pagination, Patient Portal Profile Sync (`patients.user_id`), and `ON DELETE RESTRICT` Safe Deletion | `dev-member2-Gonzalvo` |
+| **Member 3** | Anthony Josh Orbiso | Transaction Module — Appointments CRUD (`APT-XXXX`), Quick Status `PATCH`, 3-Layer Availability Guard (`AvailabilityService`), Live 30-Minute Slot Grid, and Gemini AI Patient Booking Portal | `dev-member3-Orbiso` |
 
 ---
 
-## 3. Features & Role Permissions
+## Entity Relationship Diagram (ERD)
 
-### Role-Based Access Control (Server-Side Enforced)
-Permissions are enforced on the server using `EnsureUserHasRole` middleware (`role:admin`), Laravel Policies (`PatientPolicy`, `AppointmentPolicy`), and Gates (`access-admin`, `delete-records`). Hiding UI buttons is never relied on alone.
+The relational database normalizes clinic operations across six core domain tables (`users`, `patients`, `doctors`, `doctor_schedules`, `doctor_unavailabilities`, and `appointments`) in Third Normal Form (3NF).
 
-| Capability | Administrator (`admin`) | Clinic Staff (`staff`) | Unauthenticated Guest |
-| :--- | :---: | :---: | :---: |
-| Login / Logout / Password Reset | Yes | Yes | Login / Staff Register |
-| General Overview Dashboard (`/dashboard`) | Yes | Yes | Redirected to `/login` |
-| Dedicated Admin Dashboard (`/admin`) | Yes | **403 Forbidden** | Redirected to `/login` |
-| Staff Account Management (`/admin/staff`) | Yes | **403 Forbidden** | Redirected to `/login` |
-| Patients: List, Search, Create, View, Edit | Yes | Yes | Redirected to `/login` |
-| Patients: Delete (`DELETE /patients/{id}`) | Yes (blocked if appointments exist) | **403 Forbidden** | Redirected to `/login` |
-| Appointments: List, Filter, Create, View, Edit, Update Status | Yes | Yes | Redirected to `/login` |
-| Appointments: Delete (`DELETE /appointments/{id}`) | Yes | **403 Forbidden** | Redirected to `/login` |
+![Entity Relationship Diagram](docs/erd.png)
 
-### Security Highlights
-- **No Privilege Escalation:** `role` is excluded from `User::$fillable`. Public registration via Laravel Breeze always assigns the `staff` role and ignores any tampered `role` form input.
-- **Eloquent Only:** All database operations (including monthly dashboard chart aggregation) use Eloquent ORM and Collections with zero raw SQL queries.
-- **Safe Deletion Integrity:** `appointments.patient_id` uses `ON DELETE RESTRICT` at the database level and an explicit Eloquent check in `PatientController@destroy` so patients with existing appointments cannot be deleted without removing linked appointments first.
-- **Double-Booking Prevention:** `StoreAppointmentRequest` and `UpdateAppointmentRequest` block scheduling two non-cancelled appointments for the same provider at the exact same date and time.
+*(Full Mermaid source and table specifications are available in `docs/erd.mmd` and `docs/ERD.md`.)*
 
 ---
 
-## 4. Technology Stack & Prerequisites
+## Local Setup Steps (XAMPP & Laravel 12)
 
-Make sure the following tools are installed locally before setting up the project:
+### Prerequisites
+- PHP 8.2 / 8.3 (via XAMPP) with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`, and `ctype` enabled
+- Composer 2.6+ and Node.js 18+/20+ (`npm`)
+- MySQL / MariaDB running in XAMPP Control Panel
 
-- **PHP:** `8.2` or `8.3` (with `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo`, `sqlite3`/`pdo_sqlite` for running PHPUnit tests)
-- **Composer:** `2.6+`
-- **Node.js:** `20.x LTS` (or `18.18+`) and **npm:** `10.x+`
-- **Database:** MySQL `8.0+` or MariaDB `10.6+` (e.g., via XAMPP, Laragon, Herd, or standalone MySQL)
-- **Frameworks & Libraries:** Laravel `^12.0`, Laravel Breeze `^2.3`, Laravel Socialite `^5.18`, Pure HTML5 & Custom CSS3, Vanilla JavaScript (ES Modules), Chart.js `^4.4`
-
----
-
-## 5. Localhost Setup Guide
-
-Follow these steps in order after cloning the repository:
-
-1. **Clone the repository and enter the project folder:**
+### Installation Commands
+1. **Start Apache and MySQL** in XAMPP and create an empty database named `clinic_appointment_ims` in `http://localhost/phpmyadmin`.
+2. **Clone the repository and install dependencies:**
    ```bash
-   git clone [https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git](https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git)
+   git clone https://github.com/smanbiotan/Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso.git
    cd Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso
-   ```
-2. **Install PHP dependencies:**
-   ```bash
    composer install
+   npm install
    ```
-3. **Create your local `.env` file:**
-   - **Windows PowerShell:**
-     ```powershell
-     Copy-Item .env.example .env
-     ```
-   - **macOS / Linux / Git Bash:**
-     ```bash
-     cp .env.example .env
-     ```
-4. **Configure database credentials in `.env`:**
-   Open `.env` and set your local MySQL/MariaDB settings:
+3. **Configure `.env` and generate the application key:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Update `.env` with your local MySQL credentials (and optional `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GEMINI_API_KEY` — **never commit `.env` to GitHub**):
    ```env
    DB_CONNECTION=mysql
    DB_HOST=127.0.0.1
@@ -93,166 +58,73 @@ Follow these steps in order after cloning the repository:
    DB_DATABASE=clinic_appointment_ims
    DB_USERNAME=root
    DB_PASSWORD=
+   DEMO_PATIENT_EMAIL=patient@clinic.local
+   GEMINI_MODEL=gemini-3.5-flash-lite
    ```
-5. **Generate the Laravel application key:**
+4. **Run database migrations and seeders:**
    ```bash
-   php artisan key:generate
+   php artisan migrate:fresh --seed
    ```
-6. **Create the MySQL/MariaDB database:**
-   Create an empty database named `clinic_appointment_ims` in phpMyAdmin, TablePlus, MySQL Workbench, or via CLI:
-   ```sql
-   CREATE DATABASE clinic_appointment_ims CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-7. **Run database migrations and seeders:**
+   Seeds 4 demo accounts, 5 clinic physicians (General Medicine, Internal Medicine, OB-GYN) with weekly schedules and 2 leave overrides, 12 patient records (`PAT-0001` linked to the demo patient login; `PAT-0012` unlinked for safe-delete testing), and 33 appointments (`APT-0001`–`APT-0033`).
+5. **Build pure CSS/JS frontend assets and start the server:**
    ```bash
-   php artisan migrate --seed
+   npm run build
+   php artisan optimize:clear
+   php artisan serve
    ```
-   This creates all tables and seeds **1 Admin, 2 Staff accounts, 12 fictional patients, and 16 fictional appointments**.
-8. **Install frontend dependencies:**
+   *(During active CSS/JS editing, run `npm run dev` in a second terminal.)*
+6. **Run automated PHPUnit tests (optional verification):**
    ```bash
-   npm install
+   php artisan test
    ```
-9. **Start the pure CSS/JS asset watcher (Terminal 1):**
-   ```bash
-   npm run dev
-   ```
-10. **Start the Laravel development server (Terminal 2):**
-    ```bash
-    php artisan serve
-    ```
-11. **Open the application in your browser:**
-    Visit the URL printed by Laravel, normally: `http://127.0.0.1:8000`
-
-### Everyday Maintenance Commands
-- **Stop the servers:** Press `Ctrl + C` in both terminal windows.
-- **Build production frontend assets (optional, lets you run without `npm run dev`):**
-  ```bash
-  npm run build
-  ```
-- **Reset the local demo database safely:**
-  ```bash
-  php artisan migrate:fresh --seed
-  ```
-- **Run automated PHPUnit feature tests (uses in-memory SQLite, does not affect MySQL data):**
-  ```bash
-  php artisan test
-  ```
+   Verifies all 8 feature tests (`AuthAndRolesTest`: 4, `PatientManagementTest`: 2, `AppointmentManagementTest`: 2) and 1 unit test (`ExampleTest`). Open `http://127.0.0.1:8000` in your browser.
 
 ---
 
-## 6. Default Development Demo Accounts
+## Default Seeded Login Accounts
 
-Seeded by `database/seeders/UserSeeder.php` when running `php artisan migrate --seed`:
-
-| Role | Email | Password | Landing Page |
-| :--- | :--- | :--- | :--- |
-| **Administrator** (`Three Heads, One Repo (Admin)`) | `admin@clinic.local` | `Admin@12345` | `/admin` (Admin Dashboard) |
-| **Clinic Staff** | `staff@clinic.local` | `Staff@12345` | `/dashboard` (Staff Dashboard) |
-| **Clinic Staff** | `nurse.staff@clinic.local` | `Staff@12345` | `/dashboard` (Staff Dashboard) |
-
-> **Security Notice:** These credentials are for **local academic development and classroom demonstration only**. Never deploy an application with default passwords; always change credentials, disable `APP_DEBUG`, and configure proper mail/TLS settings before any production deployment.
-
-### Google OAuth Sign-In ("Continue with Google")
-This project uses **Laravel Socialite** (`laravel/socialite`) for optional Google Sign-In on the Login and Staff Registration pages. New accounts signed in via Google automatically receive the **Clinic Staff** role (`staff`), never `admin`.
-
-To use Google Sign-In locally, add these Authorized Redirect URIs in **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client IDs**:
-- `http://127.0.0.1:8000/auth/google/callback`
-- `http://localhost:8000/auth/google/callback`
-
-Then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"` in your local `.env` file (never commit `.env` to GitHub).
+| Role | Display Name | Email | Password | Default Workspace |
+| :--- | :--- | :--- | :--- | :--- |
+| **Administrator** | Three Heads, One Repo (Admin) | `admin@clinic.local` | `Admin@12345` | `/admin` |
+| **Clinic Staff** | Clinic Front Desk Staff | `staff@clinic.local` | `Staff@12345` | `/dashboard` |
+| **Clinic Staff (Nurse)** | Maria Clara Reyes (Staff) | `nurse.staff@clinic.local` | `Staff@12345` | `/dashboard` |
+| **Patient** | Mateo Dela Cruz (`PAT-0001`) | `patient@clinic.local` | `Patient@12345` | `/patient/dashboard` |
 
 ---
 
-## 7. Entity Relationship Diagram (ERD)
+## Module Screenshots (14 Captures)
 
-The database contains three core domain tables (`users`, `patients`, `appointments`) plus Laravel framework tables (`sessions`, `password_reset_tokens`, `cache`, `jobs`):
+### Member 1 — Authentication, Dashboards, Doctor Availability & Staff Accounts
+| Sign-In Portal (Password Toggle & Google OAuth) | Patient Self-Registration |
+| :---: | :---: |
+| ![Sign-In Portal](docs/screenshots/01-login-portal.png) | ![Patient Self-Registration](docs/screenshots/02-patient-register.png) |
 
-- **Relationship:** `patients` (`1`) — `<` (`0..*`) `appointments` via `appointments.patient_id` referencing `patients.id` with `ON DELETE RESTRICT`.
-- **ERD Image:** [`docs/erd.png`](docs/erd.png)
-- **Mermaid ERD Source:** [`docs/erd.mmd`](docs/erd.mmd)
+| Admin Analytics Dashboard (Chart.js) | Admin 3-Layer Doctor Availability |
+| :---: | :---: |
+| ![Admin Analytics Dashboard](docs/screenshots/03-admin-dashboard.png) | ![Admin Doctor Availability](docs/screenshots/04-doctor-availability.png) |
 
-![Entity Relationship Diagram](docs/erd.png)
+| Clinic Staff Overview Dashboard | Admin Staff Accounts & Delete Modal |
+| :---: | :---: |
+| ![Clinic Staff Dashboard](docs/screenshots/05-staff-dashboard.png) | ![Admin Staff Accounts and Delete Modal](docs/screenshots/06-staff-accounts-modal.png) |
 
----
+### Member 2 — Main Records Module (Patients)
+| Patients Directory (Live AJAX Search) | Register New Patient |
+| :---: | :---: |
+| ![Patients Directory](docs/screenshots/07-patients-directory.png) | ![Register New Patient](docs/screenshots/08-patients-create.png) |
 
-## 8. Git Workflow Guide (Teamwork Rules)
+| Patient Profile & Linked Visit History |
+| :---: |
+| ![Patient Profile and Visit History](docs/screenshots/09-patients-show.png) |
 
-Follow these rules to meet the course Git grading criteria (10+ meaningful commits per member, zero direct pushes to `main`, PR reviews by the Group Leader):
+### Member 3 — Transaction Module (Appointments & AI Patient Portal)
+| Patient Portal: Gemini AI & Live Slot Grid | Patient Portal: My Appointments & Profile |
+| :---: | :---: |
+| ![Patient Portal AI Booking](docs/screenshots/10-patient-portal-ai.png) | ![Patient Portal History and Profile](docs/screenshots/11-patient-portal-history.png) |
 
-1. **Group Leader initializes the shared GitHub repository** (`Final-Lara-Proj-AIBJ2-Manbiotan-Gonzalvo-Orbiso`) and pushes the initial base setup to `main`.
-2. **Each member works strictly on their assigned branch:**
-   ```bash
-   # Member 1 (Group Leader)
-   git checkout -b dev-member1-Manbiotan
+| Appointments Directory (Filters & Urgency) | Schedule New Appointment |
+| :---: | :---: |
+| ![Appointments Directory](docs/screenshots/12-appointments-directory.png) | ![Schedule New Appointment](docs/screenshots/13-appointments-create.png) |
 
-   # Member 2 (Patients Module)
-   git checkout -b dev-member2-Gonzalvo
-
-   # Member 3 (Appointments Module)
-   git checkout -b dev-member3-Orbiso
-   ```
-3. **Commit small, meaningful milestones** (at least 10 commits per member).
-4. **Open a Pull Request on GitHub** from your `dev-member*` branch into `main`.
-5. **Group Leader reviews and merges** all Pull Requests into `main`. Never push directly to `main`.
-
----
-
-## 9. Module Screenshots
-
-### Member 1 — Authentication, Dashboards & Role Access
-
-**Login Page (Email/Password + Google OAuth)**
-
-![Login Page](docs/screenshots/01-login.png)
-
-**Staff Registration Page**
-
-![Staff Registration Page](docs/screenshots/01b-register.png)
-
-**Admin Dashboard (`/admin`) with KPI Cards & Chart.js Visualizations**
-
-![Admin Dashboard with KPI Cards and Chart.js](docs/screenshots/02-admin-dashboard.png)
-
-**Staff Overview Dashboard (`/dashboard`)**
-
-![Staff Overview Dashboard](docs/screenshots/03-staff-dashboard.png)
-
-**Admin Delete Confirmation Modal**
-
-![Admin Delete Confirmation Modal](docs/screenshots/08-delete-modal.png)
-
-### Member 2 — Patient Management (Main Records Module)
-
-**Patients Directory with Live Search & Pagination**
-
-![Patients Directory with Live Search and Pagination](docs/screenshots/04-patients-list.png)
-
-**Register New Patient Form**
-
-![Register New Patient Form](docs/screenshots/04b-patient-form.png)
-
-**Patient Profile & Linked Appointment History**
-
-![Patient Details and Appointment History](docs/screenshots/05-patient-details.png)
-
-### Member 3 — Appointment Management (Transaction Module)
-
-**Appointments List with Status Filters & Badges**
-
-![Appointments List with Status Filters](docs/screenshots/06-appointments-list.png)
-
-**Schedule New Appointment Form**
-
-![Schedule New Appointment Form](docs/screenshots/07-appointment-create.png)
-
-**Appointment Details & Quick Status Update**
-
-![Appointment Details and Quick Status Update](docs/screenshots/07b-appointment-show.png)
-
----
-
-## 10. Troubleshooting Local Setup
-
-| Problem | Cause & Fix |
-| :--- | :--- |
-| **`Missing public/css
+| Appointment Detail & Quick Status Update |
+| :---: |
+| ![Appointment Detail and Quick Status](docs/screenshots/14-appointments-show.png) |
